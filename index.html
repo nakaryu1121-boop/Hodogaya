@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HODOGAYA AREA DEFENSE V18.0</title>
+<title>HODOGAYA AREA DEFENSE V19.0</title>
 <meta name="description" content="保土ヶ谷エリア防衛ダッシュボード。横須賀線・湘南新宿ライン・相鉄線・京急本線の運行情報、神奈川県の天気概況、災害・遅延フィードを一画面で確認。">
 <meta name="theme-color" content="#080808">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Crect x='4' y='4' width='56' height='56' fill='none' stroke='%23E60012' stroke-width='4'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' fill='%23E60012' text-anchor='middle'%3EH%3C/text%3E%3C/svg%3E">
@@ -12,135 +12,164 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#080808; --panel:rgba(15,15,15,.95); --line:#333; --red:#E60012;
-    --text:#eee; --muted:#9a9a9a; --green:#00ff41;
-    --jo:#0072bc; --js:#e21f26; --so:#003f8e; --kk:#da041a;
+    --bg:#09090b; --panel:#111113; --panel-2:#0c0c0e;
+    --line:#26262b; --line-soft:#1d1d21;
+    --red:#e60012; --green:#00e676; --amber:#ffb300; --alert:#ff4444;
+    --text:#f4f4f5; --muted:#a1a1aa; --faint:#71717a;
+    --jo:#0072bc; --js:#e21f26; --so:#2f6fd0; --kk:#da041a;
+    --radius:14px; --radius-s:10px;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
   body{
-    margin:0; padding:16px; color:var(--text);
+    margin:0; padding:20px 16px 28px; color:var(--text);
     font-family:'Noto Sans JP',system-ui,sans-serif; background-color:var(--bg);
-    background-image:linear-gradient(#111 1px,transparent 1px),linear-gradient(90deg,#111 1px,transparent 1px);
-    background-size:40px 40px;
+    background-image:
+      radial-gradient(900px 320px at 50% -120px, rgba(230,0,18,.14), transparent 70%),
+      linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size:auto,48px 48px,48px 48px;
   }
-  @media(min-width:768px){body{padding:32px}}
-  .wrap{max-width:1152px;margin:0 auto;display:flex;flex-direction:column;gap:32px}
+  @media(min-width:768px){body{padding:36px 32px 40px}}
+  ::selection{background:var(--red);color:#fff}
+  .wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
   .mono{font-family:'Share Tech Mono',ui-monospace,monospace}
   a{color:inherit;text-decoration:none}
   a:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
   /* ヘッダー */
   header{
-    display:flex;flex-direction:column;align-items:center;gap:16px;
-    border-bottom:2px solid var(--red);padding-bottom:16px;text-align:center;
+    display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;
+    border-bottom:1px solid var(--line);padding-bottom:20px;position:relative;
   }
-  @media(min-width:768px){header{flex-direction:row;justify-content:space-between;text-align:left}}
-  h1{margin:0;font-size:clamp(34px,7vw,48px);font-weight:900;font-style:italic;letter-spacing:-.04em;line-height:1.05;color:var(--red)}
-  h1 .sub{color:#fff;font-style:normal;font-size:.78em}
-  .sys{display:flex;align-items:center;gap:8px;margin-top:8px;justify-content:center}
-  @media(min-width:768px){.sys{justify-content:flex-start}}
-  .dot{width:12px;height:12px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;flex-shrink:0}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-  @media(prefers-reduced-motion:reduce){.dot{animation:none}.btn-line{transition:none}}
-  .sys span{font-size:12px;letter-spacing:.15em;color:var(--green)}
-  .clockbox{text-align:center}
-  @media(min-width:768px){.clockbox{text-align:right}}
-  #clock{font-size:clamp(40px,9vw,60px);font-weight:900;letter-spacing:-.04em;line-height:1}
-  #date{font-size:13px;letter-spacing:.2em;color:var(--muted);margin-top:4px}
+  header::after{content:"";position:absolute;left:0;bottom:-1px;width:120px;height:2px;background:var(--red)}
+  h1{margin:0;font-size:clamp(30px,6vw,46px);font-weight:900;font-style:italic;letter-spacing:-.03em;line-height:1.05;color:var(--red)}
+  h1 .sub{color:#fff;font-style:normal;font-size:.72em;letter-spacing:.02em}
+  .sys{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.02)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(0,230,118,.8);animation:pulse 2s infinite;flex-shrink:0}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  @media(prefers-reduced-motion:reduce){.dot{animation:none}*{transition:none!important}}
+  .sys span{font-size:11px;letter-spacing:.18em;color:var(--green)}
+  .clockbox{text-align:right}
+  #clock{font-size:clamp(34px,7vw,54px);font-weight:900;letter-spacing:-.02em;line-height:1;font-variant-numeric:tabular-nums}
+  #date{font-size:12px;letter-spacing:.28em;color:var(--muted);margin-top:6px}
 
-  /* レイアウト */
-  .grid{display:grid;grid-template-columns:1fr;gap:32px}
+  /* レイアウト・パネル */
+  .grid{display:grid;grid-template-columns:1fr;gap:20px;align-items:start}
   @media(min-width:1024px){.grid{grid-template-columns:7fr 5fr}}
-  .col{display:flex;flex-direction:column;gap:32px;min-width:0}
-  .panel{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--red);box-shadow:0 4px 20px rgba(0,0,0,.5);padding:24px}
-  .panel.gray{border-left-color:#555}
-  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px;flex-wrap:wrap}
-  .panel-head.tight{margin-bottom:16px}
-  h2{margin:0;font-size:14px;font-weight:900;background:var(--red);color:#fff;padding:4px 12px;letter-spacing:.3em;text-transform:uppercase;font-style:italic;width:fit-content}
-  h2.gray{background:#333}
-  .status{font-size:11px;color:var(--muted);letter-spacing:.08em}
-  .status.error{color:#ff6666}
-  .reload{
-    background:#000;color:var(--muted);border:1px solid #444;cursor:pointer;
-    font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.15em;padding:5px 10px;
+  .col{display:flex;flex-direction:column;gap:20px;min-width:0}
+  .panel{
+    background:linear-gradient(180deg,#131316,#101012);
+    border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:0 12px 32px rgba(0,0,0,.35);padding:22px;
   }
-  .reload:hover{color:#fff;border-color:#888}
+  .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    border-bottom:1px solid var(--line-soft);padding-bottom:14px;margin-bottom:18px}
+  .panel-head.tight{margin-bottom:8px}
+  h2{margin:0;font-family:'Share Tech Mono',monospace;font-size:13px;font-weight:400;
+    letter-spacing:.3em;text-transform:uppercase;color:#fff;display:flex;align-items:center;gap:10px}
+  h2::before{content:"";width:8px;height:8px;background:var(--red);flex-shrink:0}
+  .status{font-size:10px;color:var(--faint);letter-spacing:.12em}
+  .status.error{color:var(--alert)}
+  .reload{
+    background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:999px;cursor:pointer;
+    font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.18em;padding:5px 12px;
+    transition:color .2s ease,border-color .2s ease;
+  }
+  .reload:hover{color:#fff;border-color:#52525b}
   .head-right{display:flex;align-items:center;gap:10px}
 
   /* 路線ボタン */
-  .lines{display:grid;grid-template-columns:1fr;gap:16px}
+  .lines{display:grid;grid-template-columns:1fr;gap:12px}
   @media(min-width:640px){.lines{grid-template-columns:1fr 1fr}}
   .btn-line{
-    display:flex;align-items:center;gap:16px;height:70px;padding:0 16px;
-    border:2px solid #222;background:#000;transition:transform .2s ease,border-color .2s ease,background-color .2s ease;
+    display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 16px;
+    border:1px solid var(--line);border-radius:12px;background:var(--panel-2);
+    transition:transform .18s ease,border-color .18s ease,background-color .18s ease;
   }
-  .btn-line:hover{transform:scale(1.02);border-color:#555}
-  .hover-jo:hover{background-color:var(--jo)}
-  .hover-js:hover{background-color:var(--js)}
-  .hover-so:hover{background-color:var(--so)}
-  .hover-kk:hover{background-color:var(--kk)}
-  .symbol{width:40px;height:40px;border:2px solid #fff;border-radius:4px;font-weight:900;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+  .btn-line:hover{transform:translateY(-1px);border-color:#3f3f46}
+  .hover-jo:hover{background-color:rgba(0,114,188,.16)}
+  .hover-js:hover{background-color:rgba(226,31,38,.14)}
+  .hover-so:hover{background-color:rgba(47,111,208,.16)}
+  .hover-kk:hover{background-color:rgba(218,4,26,.14)}
+  .symbol{width:42px;height:42px;border-radius:9px;font-weight:900;font-size:15px;letter-spacing:.04em;
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff}
   .symbol-jo{background-color:var(--jo)} .symbol-js{background-color:var(--js)}
-  .symbol-so{background-color:var(--so)} .symbol-kk{background-color:var(--kk)}
-  .line-name{font-size:18px;font-weight:900;text-transform:uppercase}
-  .line-text{display:flex;flex-direction:column;gap:2px;min-width:0}
-  .line-status{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.05em}
-  .line-status.ok{color:var(--green)}
-  .line-status.warn{color:#ffb300}
-  .line-status.alert{color:#ff4444}
-  .btn-line.has-alert{border-color:#ff4444;box-shadow:inset 0 0 0 1px #ff4444,0 0 14px rgba(230,0,18,.35)}
-  .btn-line.has-warn{border-color:#ffb300}
-  #transit-summary{margin-top:16px;font-size:13px;line-height:1.7;color:var(--muted)}
+  .symbol-so{background-color:#003f8e} .symbol-kk{background-color:var(--kk)}
+  .line-text{display:flex;flex-direction:column;gap:5px;min-width:0;align-items:flex-start}
+  .line-name{font-size:17px;font-weight:900;letter-spacing:.02em}
+  .line-status{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.06em;
+    padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.05)}
+  .line-status.ok{color:var(--green);background:rgba(0,230,118,.09)}
+  .line-status.warn{color:var(--amber);background:rgba(255,179,0,.1)}
+  .line-status.alert{color:#ff6b6b;background:rgba(255,68,68,.12)}
+  .btn-line.has-alert{border-color:rgba(255,68,68,.65);box-shadow:0 0 0 1px rgba(255,68,68,.35),0 8px 24px rgba(230,0,18,.18)}
+  .btn-line.has-warn{border-color:rgba(255,179,0,.55)}
+  #transit-summary{margin-top:14px;font-size:13px;line-height:1.7;color:var(--muted)}
   #transit-summary .ok-line{color:var(--green);font-weight:700}
-  #transit-summary .alert-box{border:1px solid #ff4444;background:linear-gradient(90deg,rgba(150,0,0,.35),rgba(20,20,20,.9));padding:12px 16px;margin-bottom:8px;color:#fff}
-  #transit-summary .alert-box.warn{border-color:#ffb300;background:linear-gradient(90deg,rgba(150,90,0,.3),rgba(20,20,20,.9))}
+  #transit-summary .alert-box{border:1px solid rgba(255,68,68,.45);border-left:3px solid var(--alert);
+    border-radius:var(--radius-s);background:rgba(230,0,18,.07);padding:12px 16px;margin-bottom:8px;color:#fff}
+  #transit-summary .alert-box.warn{border-color:rgba(255,179,0,.4);border-left-color:var(--amber);background:rgba(255,179,0,.06)}
   #transit-summary .alert-box b{font-size:14px}
-  #transit-summary .src{font-size:11px;color:#888;margin-top:4px}
+  #transit-summary .src{font-size:11px;color:var(--faint);margin-top:6px}
 
   /* 天気 */
-  #overview-display{font-size:17px;line-height:1.8;color:#ddd;background:#000;padding:24px;border:1px solid #222;min-height:120px}
+  #forecast-display{margin-bottom:14px}
+  .fc-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .fc-card{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:12px;padding:16px}
+  .fc-card.today{border-color:rgba(230,0,18,.5)}
+  .fc-day{font-size:11px;letter-spacing:.18em;color:var(--muted)}
+  .fc-card.today .fc-day{color:#ff6b6b}
+  .fc-weather{font-size:16px;font-weight:900;line-height:1.45;margin:8px 0;min-height:2.9em}
+  .fc-icon{font-size:22px;margin-right:6px;vertical-align:-2px}
+  .fc-temps{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}
+  .fc-temps .max{color:#ff6b6b}.fc-temps .min{color:#64b5f6}
+  .fc-temps .unit{font-size:11px;color:var(--faint);font-weight:700}
+  .fc-pop{font-size:13px;color:#9ecbff;margin-top:5px;font-weight:700}
+  .fc-wind{font-size:11px;color:var(--faint);margin-top:8px;line-height:1.6}
+  .fc-week{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .fc-week .day{flex:1 1 88px;background:var(--panel-2);border:1px solid var(--line-soft);
+    border-radius:var(--radius-s);padding:10px 6px;text-align:center;font-size:12px;line-height:1.7}
+  .fc-week .d{color:var(--muted);letter-spacing:.08em;font-size:11px}
+  .fc-week .t{font-weight:900;font-variant-numeric:tabular-nums}
+  .fc-week .p{color:#9ecbff}
+  .fc-note{font-size:11px;color:var(--faint);margin-top:8px}
+  #overview-display{font-size:15px;line-height:1.9;color:#d4d4d8;background:var(--panel-2);
+    padding:20px;border:1px solid var(--line-soft);border-radius:12px}
   #overview-display p{margin:0 0 1em}
   #overview-display p:last-child{margin-bottom:0}
-  .headline{border:1px solid var(--red);background:rgba(150,0,0,.25);color:#fff;font-weight:700;padding:12px 16px;margin-bottom:16px}
-  .overview-meta{font-size:12px;color:var(--muted);margin-top:16px;letter-spacing:.08em}
-  #forecast-display{margin-bottom:16px}
-  .fc-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-  .fc-card{background:#000;border:1px solid #222;border-top:3px solid #555;padding:14px}
-  .fc-card.today{border-top-color:var(--red)}
-  .fc-day{font-size:12px;letter-spacing:.15em;color:var(--muted)}
-  .fc-weather{font-size:17px;font-weight:900;line-height:1.4;margin:6px 0;min-height:2.8em}
-  .fc-icon{font-size:22px;margin-right:6px}
-  .fc-temps{font-size:20px;font-weight:900}
-  .fc-temps .max{color:#ff6666}.fc-temps .min{color:#66aaff}
-  .fc-temps .unit{font-size:12px;color:var(--muted);font-weight:700}
-  .fc-pop{font-size:13px;color:#9ecbff;margin-top:4px;font-weight:700}
-  .fc-wind{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
-  .fc-week{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-  .fc-week .day{flex:1 1 90px;background:#000;border:1px solid #222;padding:8px;text-align:center;font-size:12px;line-height:1.6}
-  .fc-week .d{color:var(--muted);letter-spacing:.1em}
-  .fc-week .t{font-weight:900}
-  .fc-week .p{color:#9ecbff}
-  .fc-note{font-size:11px;color:#888;margin-top:8px}
+  .headline{border:1px solid rgba(255,68,68,.5);border-left:3px solid var(--alert);border-radius:var(--radius-s);
+    background:rgba(230,0,18,.08);color:#fff;font-weight:700;padding:12px 16px;margin-bottom:16px}
+  .overview-meta{font-size:11px;color:var(--faint);margin-top:16px;letter-spacing:.1em}
 
   /* フィード */
-  .feed{list-style:none;margin:0;padding:0 8px 0 0;overflow-y:auto;height:300px;scrollbar-width:thin;scrollbar-color:#444 transparent}
-  .feed::-webkit-scrollbar{width:6px}
-  .feed::-webkit-scrollbar-thumb{background:#444}
-  .feed-item{padding:12px;margin-bottom:8px;background:rgba(255,255,255,.03);border-radius:4px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
-  .feed-item .body{color:#eee;font-weight:700;font-size:13px}
-  .feed-item .time{font-size:10px;color:#888;margin-top:8px}
-  .feed-hit{border:1px solid #ff4444;background:linear-gradient(90deg,rgba(150,0,0,.4),rgba(20,20,20,.9))}
-  .feed-hit .body{color:#fff;font-weight:900;font-size:15px}
-  .feed-dim .body{color:#ccc}
-  .feed-empty{color:var(--muted);font-size:13px;padding:12px}
+  .feed{list-style:none;margin:0;padding:0 6px 0 0;overflow-y:auto;height:300px;
+    scrollbar-width:thin;scrollbar-color:#3f3f46 transparent}
+  .feed::-webkit-scrollbar{width:5px}
+  .feed::-webkit-scrollbar-thumb{background:#3f3f46;border-radius:99px}
+  .feed-item{padding:12px 4px;border-bottom:1px solid var(--line-soft);line-height:1.65;
+    white-space:pre-wrap;word-break:break-word}
+  .feed-item:last-child{border-bottom:none}
+  .feed-item .body{color:#e4e4e7;font-weight:500;font-size:13px}
+  .feed-item .time{font-size:10px;color:var(--faint);margin-top:6px;letter-spacing:.08em}
+  .feed-hit{background:rgba(230,0,18,.07);border:1px solid rgba(255,68,68,.4);
+    border-left:3px solid var(--alert);border-radius:var(--radius-s);padding:12px;margin:8px 0}
+  .feed-hit .body{color:#fff;font-weight:700;font-size:14px}
+  .feed-dim .body{color:#c9c9cf}
+  .feed-empty{color:var(--muted);font-size:13px;padding:12px 4px}
 
   /* 下部ボタン */
   .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-  .tools a{text-align:center;padding:20px 4px;font-size:12px;font-weight:900;transition:background-color .2s ease}
-  .tool-rain{background:#0033cc;border-bottom:4px solid #001144}.tool-rain:hover{background:#0055ff}
-  .tool-risk{background:#6600cc;border-bottom:4px solid #220044}.tool-risk:hover{background:#8000ff}
-  .tool-quake{background:#cc6600;border-bottom:4px solid #442200}.tool-quake:hover{background:#ff8000}
+  .tools a{text-align:center;padding:18px 4px;font-size:12px;font-weight:900;letter-spacing:.08em;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    transition:transform .18s ease,border-color .18s ease,background-color .18s ease}
+  .tools a:hover{transform:translateY(-1px)}
+  .tool-rain{border-top:3px solid #2f6fd0}.tool-rain:hover{background:rgba(47,111,208,.14)}
+  .tool-risk{border-top:3px solid #8b5cf6}.tool-risk:hover{background:rgba(139,92,246,.14)}
+  .tool-quake{border-top:3px solid #f59e0b}.tool-quake:hover{background:rgba(245,158,11,.14)}
+
+  footer{border-top:1px solid var(--line-soft);padding-top:16px;text-align:center;
+    font-size:10px;letter-spacing:.22em;color:var(--faint)}
 </style>
 </head>
 <body>
@@ -150,7 +179,7 @@
       <h1>HODOGAYA <span class="sub">AREA DEFENSE</span></h1>
       <div class="sys">
         <span class="dot" aria-hidden="true"></span>
-        <span class="mono">SYSTEM_ACTIVE // STABLE_V18</span>
+        <span class="mono">SYSTEM_ACTIVE // STABLE_V19</span>
       </div>
     </div>
     <div class="clockbox">
@@ -192,7 +221,7 @@
 
       <section class="panel" aria-labelledby="h-weather">
         <div class="panel-head">
-          <h2 id="h-weather" class="gray">Weather Overview</h2>
+          <h2 id="h-weather" class="gray">Weather</h2>
           <div class="head-right">
             <span id="overview-status" class="status mono" aria-live="polite">LOADING…</span>
             <button type="button" class="reload" data-reload="overview" aria-label="天気概況を再読み込み">RELOAD</button>
@@ -233,6 +262,7 @@
       </nav>
     </div>
   </main>
+  <footer class="mono">HODOGAYA AREA DEFENSE // DATA: JMA · YAHOO!路線情報 · UN_NERV · DELAINFO · 運行状況BOT(関東)</footer>
 </div>
 
 <script>
