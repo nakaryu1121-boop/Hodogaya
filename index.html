@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HODOGAYA AREA DEFENSE V16.0</title>
+<title>HODOGAYA AREA DEFENSE V17.0</title>
 <meta name="description" content="保土ヶ谷エリア防衛ダッシュボード。横須賀線・湘南新宿ライン・相鉄線・京急本線の運行情報、神奈川県の天気概況、災害・遅延フィードを一画面で確認。">
 <meta name="theme-color" content="#080808">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Crect x='4' y='4' width='56' height='56' fill='none' stroke='%23E60012' stroke-width='4'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' fill='%23E60012' text-anchor='middle'%3EH%3C/text%3E%3C/svg%3E">
@@ -84,6 +84,19 @@
   .symbol-jo{background-color:var(--jo)} .symbol-js{background-color:var(--js)}
   .symbol-so{background-color:var(--so)} .symbol-kk{background-color:var(--kk)}
   .line-name{font-size:18px;font-weight:900;text-transform:uppercase}
+  .line-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .line-status{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.05em}
+  .line-status.ok{color:var(--green)}
+  .line-status.warn{color:#ffb300}
+  .line-status.alert{color:#ff4444}
+  .btn-line.has-alert{border-color:#ff4444;box-shadow:inset 0 0 0 1px #ff4444,0 0 14px rgba(230,0,18,.35)}
+  .btn-line.has-warn{border-color:#ffb300}
+  #transit-summary{margin-top:16px;font-size:13px;line-height:1.7;color:var(--muted)}
+  #transit-summary .ok-line{color:var(--green);font-weight:700}
+  #transit-summary .alert-box{border:1px solid #ff4444;background:linear-gradient(90deg,rgba(150,0,0,.35),rgba(20,20,20,.9));padding:12px 16px;margin-bottom:8px;color:#fff}
+  #transit-summary .alert-box.warn{border-color:#ffb300;background:linear-gradient(90deg,rgba(150,90,0,.3),rgba(20,20,20,.9))}
+  #transit-summary .alert-box b{font-size:14px}
+  #transit-summary .src{font-size:11px;color:#888;margin-top:4px}
 
   /* 天気 */
   #overview-display{font-size:17px;line-height:1.8;color:#ddd;background:#000;padding:24px;border:1px solid #222;min-height:120px}
@@ -119,7 +132,7 @@
       <h1>HODOGAYA <span class="sub">AREA DEFENSE</span></h1>
       <div class="sys">
         <span class="dot" aria-hidden="true"></span>
-        <span class="mono">SYSTEM_ACTIVE // STABLE_V16</span>
+        <span class="mono">SYSTEM_ACTIVE // STABLE_V17</span>
       </div>
     </div>
     <div class="clockbox">
@@ -131,21 +144,32 @@
   <main class="grid">
     <div class="col">
       <section class="panel" aria-labelledby="h-transport">
-        <div class="panel-head"><h2 id="h-transport">Transportation</h2></div>
+        <div class="panel-head">
+          <h2 id="h-transport">Transportation</h2>
+          <div class="head-right">
+            <span id="status-status" class="status mono" aria-live="polite">LOADING…</span>
+            <button type="button" class="reload" data-reload="status" aria-label="運行ステータスを再読み込み">RELOAD</button>
+          </div>
+        </div>
         <div class="lines">
-          <a class="btn-line hover-jo" href="https://transit.yahoo.co.jp/diainfo/29/0" target="_blank" rel="noopener noreferrer">
-            <span class="symbol symbol-jo">JO</span><span class="line-name">横須賀線 ≫</span>
+          <a class="btn-line hover-jo" data-line="jo" href="https://transit.yahoo.co.jp/diainfo/29/0" target="_blank" rel="noopener noreferrer">
+            <span class="symbol symbol-jo">JO</span>
+            <span class="line-text"><span class="line-name">横須賀線 ≫</span><span class="line-status" data-line-status="jo">確認中…</span></span>
           </a>
-          <a class="btn-line hover-js" href="https://transit.yahoo.co.jp/diainfo/25/0" target="_blank" rel="noopener noreferrer">
-            <span class="symbol symbol-js">JS</span><span class="line-name">湘南新宿 ≫</span>
+          <a class="btn-line hover-js" data-line="js" href="https://transit.yahoo.co.jp/diainfo/25/0" target="_blank" rel="noopener noreferrer">
+            <span class="symbol symbol-js">JS</span>
+            <span class="line-text"><span class="line-name">湘南新宿 ≫</span><span class="line-status" data-line-status="js">確認中…</span></span>
           </a>
-          <a class="btn-line hover-so" href="https://transit.yahoo.co.jp/diainfo/125/0" target="_blank" rel="noopener noreferrer">
-            <span class="symbol symbol-so">SO</span><span class="line-name">相鉄線 ≫</span>
+          <a class="btn-line hover-so" data-line="so" href="https://transit.yahoo.co.jp/diainfo/125/0" target="_blank" rel="noopener noreferrer">
+            <span class="symbol symbol-so">SO</span>
+            <span class="line-text"><span class="line-name">相鉄線 ≫</span><span class="line-status" data-line-status="so">確認中…</span></span>
           </a>
-          <a class="btn-line hover-kk" href="https://transit.yahoo.co.jp/diainfo/120/0" target="_blank" rel="noopener noreferrer">
-            <span class="symbol symbol-kk">KK</span><span class="line-name">京急本線 ≫</span>
+          <a class="btn-line hover-kk" data-line="kk" href="https://transit.yahoo.co.jp/diainfo/120/0" target="_blank" rel="noopener noreferrer">
+            <span class="symbol symbol-kk">KK</span>
+            <span class="line-text"><span class="line-name">京急本線 ≫</span><span class="line-status" data-line-status="kk">確認中…</span></span>
           </a>
         </div>
+        <div id="transit-summary" aria-live="polite">運行ステータスを確認中…</div>
       </section>
 
       <section class="panel" aria-labelledby="h-weather">
@@ -244,7 +268,10 @@ function htmlToText(html) {
 }
 
 function formatDateTime(value) {
-  const d = new Date(value);
+  /* rss2jsonの "YYYY-MM-DD HH:mm:ss" はUTC表記なのでZを付けて解釈する */
+  const v = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(String(value || ''))
+    ? String(value).replace(' ', 'T') + 'Z' : value;
+  const d = new Date(v);
   if (Number.isNaN(d.getTime())) return String(value || '');
   return d.toLocaleString('ja-JP', {
     month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
@@ -351,17 +378,117 @@ const loadTransitFeed = makeFeedLoader({
   highlightWords: ['横須賀', '湘南新宿', '相鉄', '京急']
 });
 
+/* ---------- 運行ステータス要約（運行状況Bot(関東) / Bluesky公開API） ----------
+   Botは10分ごとに「現在乱れている関東の路線」を投稿する。
+   最新投稿に載っていない路線＝平常、載っていて末尾が平常運転＝復旧直後として扱う。
+   最新投稿が35分より古い場合は断定せず「情報が古い」と表示する。 */
+const TARGET_LINES = [
+  { id: 'jo', label: '横須賀線', names: ['横須賀線'] },
+  { id: 'js', label: '湘南新宿ライン', names: ['湘南新宿ライン'] },
+  { id: 'so', label: '相鉄線', names: ['相鉄線', '相鉄新横浜線', '相鉄いずみ野線'] },
+  { id: 'kk', label: '京急本線', names: ['京急本線', '京急空港線', '京急逗子線', '京急久里浜線', '京急大師線'] }
+];
+const STATUS_RANK = { '運転見合わせ': 3, 'ダイヤ乱れ': 2, 'その他': 1, '平常運転': 0 };
+
+function parseStatusPost(text) {
+  /* "路線名 : 状態\n説明" のブロックを blank line 区切りで拾う */
+  const entries = [];
+  String(text || '').split(/\n\s*\n/).forEach((block) => {
+    const lines = block.split('\n').map((s) => s.trim()).filter(Boolean);
+    if (!lines.length) return;
+    const m = lines[0].match(/^(.+?)\s*:\s*(.+)$/);
+    if (!m) return;
+    let status = m[2];
+    if (status.includes('➡️')) status = status.split('➡️').pop();
+    status = status.replace(/[^\p{L}]/gu, ''); /* 絵文字を除去 */
+    entries.push({ name: m[1].trim(), status, detail: lines.slice(1).join(' ') });
+  });
+  return entries;
+}
+
+let statusLoaded = false;
+async function loadTransitStatus() {
+  const summary = document.getElementById('transit-summary');
+  try {
+    const data = await fetchJson(
+      'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed' +
+      '?actor=train-kanto.bsky.social&limit=5&filter=posts_no_replies'
+    );
+    const post = data && data.feed && data.feed[0] && data.feed[0].post;
+    if (!post || !post.record) throw new Error('no post');
+    const postedAt = new Date(post.record.createdAt);
+    const ageMin = Math.floor((Date.now() - postedAt.getTime()) / 60000);
+    const entries = parseStatusPost(post.record.text);
+    const timeLabel = postedAt.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const stale = ageMin > 35;
+
+    const alerts = [];
+    TARGET_LINES.forEach((line) => {
+      const hits = entries.filter((e) => line.names.includes(e.name));
+      hits.sort((a, b) => (STATUS_RANK[b.status] ?? 1) - (STATUS_RANK[a.status] ?? 1));
+      const worst = hits[0];
+      const badge = document.querySelector(`[data-line-status="${line.id}"]`);
+      const btn = document.querySelector(`[data-line="${line.id}"]`);
+      btn.classList.remove('has-alert', 'has-warn');
+      badge.className = 'line-status';
+      if (stale) {
+        badge.textContent = '● 情報が古い';
+      } else if (!worst || worst.status === '平常運転') {
+        badge.textContent = '● 平常運転';
+        badge.classList.add('ok');
+      } else {
+        badge.textContent = `● ${worst.status}${worst.name !== line.label ? `（${worst.name}）` : ''}`;
+        if (worst.status === '運転見合わせ') { badge.classList.add('alert'); btn.classList.add('has-alert'); }
+        else { badge.classList.add('warn'); btn.classList.add('has-warn'); }
+        alerts.push({ line, entry: worst });
+      }
+    });
+
+    summary.textContent = '';
+    if (stale) {
+      const div = document.createElement('div');
+      div.textContent = `最新の運行情報が${ageMin}分前のため、現在の状況は断定できません。各路線ボタンの先で確認してください。`;
+      summary.appendChild(div);
+    } else if (!alerts.length) {
+      const div = document.createElement('div');
+      div.className = 'ok-line';
+      div.textContent = `4路線とも平常運転（${timeLabel}時点）`;
+      summary.appendChild(div);
+    } else {
+      alerts.forEach(({ line, entry }) => {
+        const box = document.createElement('div');
+        box.className = 'alert-box' + (entry.status === '運転見合わせ' ? '' : ' warn');
+        const head = document.createElement('b');
+        head.textContent = `${entry.name}：${entry.status}`;
+        box.appendChild(head);
+        if (entry.detail) box.appendChild(document.createTextNode(` — ${entry.detail}`));
+        summary.appendChild(box);
+      });
+    }
+    const src = document.createElement('div');
+    src.className = 'src';
+    src.textContent = `出典: 運行状況Bot(関東)（Bluesky） ${timeLabel}投稿`;
+    summary.appendChild(src);
+    statusLoaded = true;
+    setStatus('status-status', !stale, stale ? `STALE ${ageMin}MIN` : updatedLabel());
+  } catch (e) {
+    if (!statusLoaded) summary.textContent = '運行ステータスを取得できませんでした。RELOADで再試行してください。';
+    setStatus('status-status', false, 'FETCH ERROR');
+  }
+}
+
 /* ---------- 起動・自動更新・手動更新 ---------- */
-const loaders = { overview: loadOverview, nerv: loadNervFeed, transit: loadTransitFeed };
+const loaders = { overview: loadOverview, nerv: loadNervFeed, transit: loadTransitFeed, status: loadTransitStatus };
 let lastLoadAll = 0;
 function loadAll() {
   lastLoadAll = Date.now();
-  loadOverview(); loadNervFeed(); loadTransitFeed();
+  loadOverview(); loadNervFeed(); loadTransitFeed(); loadTransitStatus();
 }
 loadAll();
 setInterval(loadOverview, 600000);       /* 天気: 10分ごと */
 setInterval(loadNervFeed, 300000);       /* 災害: 5分ごと */
-setInterval(loadTransitFeed, 300000);    /* 運行: 5分ごと */
+setInterval(loadTransitFeed, 300000);    /* 運行フィード: 5分ごと */
+setInterval(loadTransitStatus, 300000);  /* 運行ステータス: 5分ごと */
 
 /* タブに戻ってきたとき、古ければ即更新 */
 document.addEventListener('visibilitychange', () => {
