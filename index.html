@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HODOGAYA AREA DEFENSE V17.0</title>
+<title>HODOGAYA AREA DEFENSE V18.0</title>
 <meta name="description" content="保土ヶ谷エリア防衛ダッシュボード。横須賀線・湘南新宿ライン・相鉄線・京急本線の運行情報、神奈川県の天気概況、災害・遅延フィードを一画面で確認。">
 <meta name="theme-color" content="#080808">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Crect x='4' y='4' width='56' height='56' fill='none' stroke='%23E60012' stroke-width='4'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' fill='%23E60012' text-anchor='middle'%3EH%3C/text%3E%3C/svg%3E">
@@ -104,6 +104,24 @@
   #overview-display p:last-child{margin-bottom:0}
   .headline{border:1px solid var(--red);background:rgba(150,0,0,.25);color:#fff;font-weight:700;padding:12px 16px;margin-bottom:16px}
   .overview-meta{font-size:12px;color:var(--muted);margin-top:16px;letter-spacing:.08em}
+  #forecast-display{margin-bottom:16px}
+  .fc-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .fc-card{background:#000;border:1px solid #222;border-top:3px solid #555;padding:14px}
+  .fc-card.today{border-top-color:var(--red)}
+  .fc-day{font-size:12px;letter-spacing:.15em;color:var(--muted)}
+  .fc-weather{font-size:17px;font-weight:900;line-height:1.4;margin:6px 0;min-height:2.8em}
+  .fc-icon{font-size:22px;margin-right:6px}
+  .fc-temps{font-size:20px;font-weight:900}
+  .fc-temps .max{color:#ff6666}.fc-temps .min{color:#66aaff}
+  .fc-temps .unit{font-size:12px;color:var(--muted);font-weight:700}
+  .fc-pop{font-size:13px;color:#9ecbff;margin-top:4px;font-weight:700}
+  .fc-wind{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .fc-week{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .fc-week .day{flex:1 1 90px;background:#000;border:1px solid #222;padding:8px;text-align:center;font-size:12px;line-height:1.6}
+  .fc-week .d{color:var(--muted);letter-spacing:.1em}
+  .fc-week .t{font-weight:900}
+  .fc-week .p{color:#9ecbff}
+  .fc-note{font-size:11px;color:#888;margin-top:8px}
 
   /* フィード */
   .feed{list-style:none;margin:0;padding:0 8px 0 0;overflow-y:auto;height:300px;scrollbar-width:thin;scrollbar-color:#444 transparent}
@@ -132,7 +150,7 @@
       <h1>HODOGAYA <span class="sub">AREA DEFENSE</span></h1>
       <div class="sys">
         <span class="dot" aria-hidden="true"></span>
-        <span class="mono">SYSTEM_ACTIVE // STABLE_V17</span>
+        <span class="mono">SYSTEM_ACTIVE // STABLE_V18</span>
       </div>
     </div>
     <div class="clockbox">
@@ -180,6 +198,7 @@
             <button type="button" class="reload" data-reload="overview" aria-label="天気概況を再読み込み">RELOAD</button>
           </div>
         </div>
+        <div id="forecast-display">予報を読み込み中…</div>
         <div id="overview-display">読み込み中…</div>
       </section>
     </div>
@@ -309,6 +328,146 @@ async function loadOverview() {
     setStatus('overview-status', false, 'FETCH ERROR');
   }
 }
+
+/* ---------- 天気予報詳細（気象庁・神奈川県東部／横浜） ---------- */
+const WEATHER_ICONS = { '1': '☀', '2': '☁', '3': '☂', '4': '❄' };
+function dateKey(iso) { return String(iso).slice(0, 10); }
+function dayLabel(key) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const [y, m, d] = key.split('-').map(Number);
+  const diff = Math.round((new Date(y, m - 1, d) - today) / 86400000);
+  const week = ['日', '月', '火', '水', '木', '金', '土'][new Date(y, m - 1, d).getDay()];
+  const name = diff === 0 ? '今日' : diff === 1 ? '明日' : diff === 2 ? '明後日' : '';
+  return { name, text: `${m}/${d}(${week})`, diff };
+}
+
+/* 気象庁JSONを日ごとの予報に組み立てる */
+function buildForecast(data) {
+  const short = data[0], weekly = data[1];
+  const days = new Map();
+  const get = (key) => {
+    if (!days.has(key)) days.set(key, { key });
+    return days.get(key);
+  };
+  /* 天気・風（東部） */
+  const ts0 = short.timeSeries[0];
+  const east = ts0.areas.find((a) => a.area.name === '東部') || ts0.areas[0];
+  ts0.timeDefines.forEach((t, i) => {
+    const day = get(dateKey(t));
+    day.weather = (east.weathers[i] || '').replace(/　/g, ' ');
+    day.code = east.weatherCodes[i] || '';
+    day.wind = (east.winds[i] || '').replace(/　/g, ' ');
+  });
+  /* 降水確率（6時間ごと → 日の最大） */
+  const ts1 = short.timeSeries[1];
+  const eastPop = ts1.areas.find((a) => a.area.name === '東部') || ts1.areas[0];
+  ts1.timeDefines.forEach((t, i) => {
+    const day = get(dateKey(t));
+    const pop = parseInt(eastPop.pops[i], 10);
+    if (!Number.isNaN(pop)) day.pop = Math.max(day.pop ?? 0, pop);
+  });
+  /* 気温（横浜）: 00時の値=その日の最低、09時の値=その日の最高 */
+  const ts2 = short.timeSeries[2];
+  const yokohama = ts2.areas.find((a) => a.area.name === '横浜') || ts2.areas[0];
+  ts2.timeDefines.forEach((t, i) => {
+    const day = get(dateKey(t));
+    const hour = String(t).slice(11, 13);
+    if (hour === '00') day.tempMin = yokohama.temps[i];
+    else day.tempMax = yokohama.temps[i];
+  });
+  /* 週間予報で不足分を補う */
+  if (weekly) {
+    const w0 = weekly.timeSeries[0], w1 = weekly.timeSeries[1];
+    const wArea = w0.areas[0];
+    const wTemp = w1.areas.find((a) => a.area.name === '横浜') || w1.areas[0];
+    w0.timeDefines.forEach((t, i) => {
+      const day = get(dateKey(t));
+      if (!day.code) day.code = wArea.weatherCodes[i] || '';
+      if (day.pop === undefined && wArea.pops[i] !== '') day.pop = parseInt(wArea.pops[i], 10);
+      day.reliability = wArea.reliabilities ? wArea.reliabilities[i] : '';
+      if (day.tempMin === undefined && wTemp.tempsMin[i] !== '') day.tempMin = wTemp.tempsMin[i];
+      if (day.tempMax === undefined && wTemp.tempsMax[i] !== '') day.tempMax = wTemp.tempsMax[i];
+    });
+  }
+  return [...days.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+let forecastLoaded = false;
+async function loadForecast() {
+  const box = document.getElementById('forecast-display');
+  try {
+    const data = await fetchJson('https://www.jma.go.jp/bosai/forecast/data/forecast/140000.json');
+    const days = buildForecast(data).filter((d) => dayLabel(d.key).diff >= 0);
+    const main = days.slice(0, 3), rest = days.slice(3, 8);
+    box.textContent = '';
+
+    const cards = document.createElement('div');
+    cards.className = 'fc-cards';
+    main.forEach((day) => {
+      const label = dayLabel(day.key);
+      const card = document.createElement('div');
+      card.className = 'fc-card' + (label.diff === 0 ? ' today' : '');
+      const head = document.createElement('div');
+      head.className = 'fc-day mono';
+      head.textContent = `${label.name} ${label.text}`;
+      const weather = document.createElement('div');
+      weather.className = 'fc-weather';
+      const icon = document.createElement('span');
+      icon.className = 'fc-icon';
+      icon.textContent = WEATHER_ICONS[String(day.code)[0]] || '';
+      weather.append(icon, document.createTextNode(day.weather || ''));
+      const temps = document.createElement('div');
+      temps.className = 'fc-temps';
+      const max = document.createElement('span'); max.className = 'max';
+      max.textContent = day.tempMax !== undefined ? `${day.tempMax}°` : '—';
+      const min = document.createElement('span'); min.className = 'min';
+      min.textContent = day.tempMin !== undefined ? `${day.tempMin}°` : '—';
+      const unit = document.createElement('span'); unit.className = 'unit'; unit.textContent = ' 最高/最低（横浜）';
+      temps.append(max, document.createTextNode(' / '), min, unit);
+      const pop = document.createElement('div');
+      pop.className = 'fc-pop';
+      pop.textContent = day.pop !== undefined ? `降水確率 最大${day.pop}%` : '降水確率 —';
+      card.append(head, weather, temps, pop);
+      if (day.wind) {
+        const wind = document.createElement('div');
+        wind.className = 'fc-wind';
+        wind.textContent = day.wind;
+        card.appendChild(wind);
+      }
+      cards.appendChild(card);
+    });
+    box.appendChild(cards);
+
+    if (rest.length) {
+      const week = document.createElement('div');
+      week.className = 'fc-week';
+      rest.forEach((day) => {
+        const label = dayLabel(day.key);
+        const cell = document.createElement('div');
+        cell.className = 'day';
+        const d = document.createElement('div'); d.className = 'd mono'; d.textContent = label.text;
+        const icon = document.createElement('div');
+        icon.textContent = WEATHER_ICONS[String(day.code)[0]] || '';
+        const t = document.createElement('div'); t.className = 't';
+        t.textContent = `${day.tempMax ?? '—'}° / ${day.tempMin ?? '—'}°`;
+        const p = document.createElement('div'); p.className = 'p';
+        p.textContent = day.pop !== undefined ? `${day.pop}%` : '—';
+        cell.append(d, icon, t, p);
+        week.appendChild(cell);
+      });
+      box.appendChild(week);
+      const note = document.createElement('div');
+      note.className = 'fc-note';
+      note.textContent = '週間予報（神奈川県・横浜の気温）';
+      box.appendChild(note);
+    }
+    forecastLoaded = true;
+  } catch (e) {
+    if (!forecastLoaded) box.textContent = '天気予報を取得できませんでした。';
+  }
+}
+function loadWeather() { loadOverview(); loadForecast(); }
 
 /* ---------- RSSフィード（rss2json経由） ---------- */
 function rssUrl(feed) {
@@ -478,14 +637,14 @@ async function loadTransitStatus() {
 }
 
 /* ---------- 起動・自動更新・手動更新 ---------- */
-const loaders = { overview: loadOverview, nerv: loadNervFeed, transit: loadTransitFeed, status: loadTransitStatus };
+const loaders = { overview: loadWeather, nerv: loadNervFeed, transit: loadTransitFeed, status: loadTransitStatus };
 let lastLoadAll = 0;
 function loadAll() {
   lastLoadAll = Date.now();
-  loadOverview(); loadNervFeed(); loadTransitFeed(); loadTransitStatus();
+  loadWeather(); loadNervFeed(); loadTransitFeed(); loadTransitStatus();
 }
 loadAll();
-setInterval(loadOverview, 600000);       /* 天気: 10分ごと */
+setInterval(loadWeather, 600000);        /* 天気: 10分ごと */
 setInterval(loadNervFeed, 300000);       /* 災害: 5分ごと */
 setInterval(loadTransitFeed, 300000);    /* 運行フィード: 5分ごと */
 setInterval(loadTransitStatus, 300000);  /* 運行ステータス: 5分ごと */
