@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HODOGAYA AREA DEFENSE V19.0</title>
+<title>HODOGAYA AREA DEFENSE V20.0</title>
 <meta name="description" content="保土ヶ谷エリア防衛ダッシュボード。横須賀線・湘南新宿ライン・相鉄線・京急本線の運行情報、神奈川県の天気概況、災害・遅延フィードを一画面で確認。">
 <meta name="theme-color" content="#080808">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Crect x='4' y='4' width='56' height='56' fill='none' stroke='%23E60012' stroke-width='4'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' fill='%23E60012' text-anchor='middle'%3EH%3C/text%3E%3C/svg%3E">
@@ -179,7 +179,7 @@
       <h1>HODOGAYA <span class="sub">AREA DEFENSE</span></h1>
       <div class="sys">
         <span class="dot" aria-hidden="true"></span>
-        <span class="mono">SYSTEM_ACTIVE // STABLE_V19</span>
+        <span class="mono">SYSTEM_ACTIVE // STABLE_V20</span>
       </div>
     </div>
     <div class="clockbox">
@@ -568,9 +568,10 @@ const loadTransitFeed = makeFeedLoader({
 });
 
 /* ---------- 運行ステータス要約（運行状況Bot(関東) / Bluesky公開API） ----------
-   Botは10分ごとに「現在乱れている関東の路線」を投稿する。
-   最新投稿に載っていない路線＝平常、載っていて末尾が平常運転＝復旧直後として扱う。
-   最新投稿が35分より古い場合は断定せず「情報が古い」と表示する。 */
+   Botは状態が変わった時に「現在乱れている関東の路線」を投稿する（変化がなければ投稿なし。
+   実測では投稿間隔は最長で約3時間）。最新投稿に載っていない路線＝平常、
+   載っていて末尾が平常運転＝復旧直後として扱う。35分を超えたら最終確認時点である旨を注記し、
+   6時間を超えた場合のみ「情報が古い」として断定しない。 */
 const TARGET_LINES = [
   { id: 'jo', label: '横須賀線', names: ['横須賀線'] },
   { id: 'js', label: '湘南新宿ライン', names: ['湘南新宿ライン'] },
@@ -609,7 +610,8 @@ async function loadTransitStatus() {
     const ageMin = Math.floor((Date.now() - postedAt.getTime()) / 60000);
     const entries = parseStatusPost(post.record.text);
     const timeLabel = postedAt.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', hour12: false });
-    const stale = ageMin > 35;
+    const stale = ageMin > 360;
+    const old = ageMin > 35;
 
     const alerts = [];
     TARGET_LINES.forEach((line) => {
@@ -654,12 +656,18 @@ async function loadTransitStatus() {
         summary.appendChild(box);
       });
     }
+    if (old && !stale) {
+      const note = document.createElement('div');
+      note.className = 'src';
+      note.textContent = `最新投稿は${ageMin}分前。状態に変化がない間は投稿されないため、最終確認時点の表示です。`;
+      summary.appendChild(note);
+    }
     const src = document.createElement('div');
     src.className = 'src';
     src.textContent = `出典: 運行状況Bot(関東)（Bluesky） ${timeLabel}投稿`;
     summary.appendChild(src);
     statusLoaded = true;
-    setStatus('status-status', !stale, stale ? `STALE ${ageMin}MIN` : updatedLabel());
+    setStatus('status-status', !stale, stale ? `STALE ${ageMin}MIN` : old ? `${timeLabel} POST` : updatedLabel());
   } catch (e) {
     if (!statusLoaded) summary.textContent = '運行ステータスを取得できませんでした。RELOADで再試行してください。';
     setStatus('status-status', false, 'FETCH ERROR');
