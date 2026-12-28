@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HODOGAYA AREA DEFENSE V21.0</title>
+<title>HODOGAYA AREA DEFENSE V22.0</title>
 <meta name="description" content="保土ヶ谷エリア防衛ダッシュボード。横須賀線・湘南新宿ライン・相鉄線・京急本線の運行情報、神奈川県の天気概況、災害・遅延フィードを一画面で確認。">
 <meta name="theme-color" content="#080808">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Crect x='4' y='4' width='56' height='56' fill='none' stroke='%23E60012' stroke-width='4'/%3E%3Ctext x='32' y='45' font-family='sans-serif' font-size='36' font-weight='900' fill='%23E60012' text-anchor='middle'%3EH%3C/text%3E%3C/svg%3E">
@@ -43,8 +43,15 @@
     border-bottom:1px solid var(--line);padding-bottom:20px;position:relative;
   }
   header::after{content:"";position:absolute;left:0;bottom:-1px;width:120px;height:2px;background:var(--red)}
-  h1{margin:0;font-size:clamp(30px,6vw,46px);font-weight:900;font-style:italic;letter-spacing:-.03em;line-height:1.05;color:var(--red)}
-  h1 .sub{color:#fff;font-style:normal;font-size:.72em;letter-spacing:.02em}
+  .overline{font-family:'Share Tech Mono',monospace;font-size:10px;letter-spacing:.42em;color:var(--faint);margin-bottom:10px}
+  .overline b{color:var(--red);font-weight:400}
+  h1{margin:0;font-size:clamp(38px,7.5vw,64px);font-weight:900;font-style:italic;letter-spacing:-.02em;line-height:.95;
+    background:linear-gradient(180deg,#fff 30%,#ffb3b8 62%,var(--red) 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(230,0,18,.35))}
+  h1 .sub{display:block;font-size:.42em;font-style:normal;letter-spacing:.34em;margin-top:10px;
+    color:transparent;-webkit-text-stroke:1.5px var(--red);filter:none}
+  @supports not (-webkit-text-stroke:1px red){h1 .sub{color:var(--red)}}
   .sys{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:rgba(255,255,255,.02)}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(0,230,118,.8);animation:pulse 2s infinite;flex-shrink:0}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
@@ -183,10 +190,11 @@
 <div class="wrap">
   <header>
     <div>
-      <h1>HODOGAYA <span class="sub">AREA DEFENSE</span></h1>
+      <div class="overline"><b>▮</b> YOKOHAMA HODOGAYA SECTOR // DEFENSE GRID</div>
+      <h1>HODOGAYA<span class="sub">AREA DEFENSE</span></h1>
       <div class="sys">
         <span class="dot" aria-hidden="true"></span>
-        <span class="mono">SYSTEM_ACTIVE // STABLE_V21</span>
+        <span class="mono">SYSTEM_ACTIVE // STABLE_V22</span>
       </div>
     </div>
     <div class="clockbox">
